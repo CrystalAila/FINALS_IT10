@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\LogController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\ProductController;
+use App\Http\Controllers\Api\ProductReviewController;
 use App\Http\Controllers\Api\RiderController;
 use App\Http\Controllers\Api\FarmController;
 use App\Http\Controllers\Api\UserController;
@@ -28,6 +29,7 @@ Route::post('/reset-password', [AuthController::class, 'resetPassword']);
 
 Route::get('/products', [ProductController::class, 'index']);
 Route::get('/products/{id}', [ProductController::class, 'show']);
+Route::get('/products/{id}/reviews', [ProductReviewController::class, 'index']);
 Route::get('/shops', [FarmController::class, 'getShops']);
 Route::get('/shops/nearby', [FarmController::class, 'getNearbyShops']);
 Route::get('/stores/nearby', [FarmController::class, 'getNearbyShops']);
@@ -60,6 +62,8 @@ Route::middleware(['auth:sanctum'])->group(function () {
 
         Route::put('/orders/{id}/cancel', [OrderController::class, 'customerCancel']);
         Route::put('/orders/{id}/receive', [OrderController::class, 'customerReceive']);
+
+        Route::post('/products/{id}/reviews', [ProductReviewController::class, 'store']);
     });
 
     // Seller & Reseller Routes

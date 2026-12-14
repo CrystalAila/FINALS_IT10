@@ -50,6 +50,8 @@ export default function QuantitySelector({
         return 'head';
       case 'per_tray':
         return 'tray';
+      case 'per_dozen':
+        return 'dozen';
       case 'per_piece':
         return 'pc';
       default:

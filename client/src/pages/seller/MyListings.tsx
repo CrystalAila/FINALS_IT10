@@ -178,7 +178,13 @@ const MyListings: React.FC = () => {
                         <div>
                           <span className="text-sm font-bold text-slate-900">{item.stock}</span>
                           <span className="ml-1 text-xs text-slate-500 font-medium">
-                            {item.unit_type === 'per_kilo' ? 'kg' : item.unit_type === 'per_head' ? 'heads' : 'units'}
+                            {item.unit_type === 'per_kilo'
+                              ? 'kg'
+                              : item.unit_type === 'per_head'
+                              ? 'heads'
+                              : item.unit_type === 'per_dozen'
+                              ? 'dozens'
+                              : 'units'}
                           </span>
                         </div>
                       )}

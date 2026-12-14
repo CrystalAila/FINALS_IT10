@@ -98,7 +98,7 @@ class ProductController extends Controller
         $rules = [
             'name' => ['required', 'string', 'max:255'],
             'category' => ['required', 'string', 'in:live_poultry,dressed_meat,eggs,broiler,native,dressed_chicken'],
-            'unit_type' => ['nullable', 'string', 'in:per_kilo,per_head,per_tray,per_piece'],
+            'unit_type' => ['nullable', 'string', 'in:per_kilo,per_head,per_dozen,per dozen,dozen'],
             'increment_step' => ['nullable', 'numeric', 'min:0.01', 'max:100'],
             'description' => ['nullable', 'string'],
             'image' => ['nullable', 'image', 'max:10240'],
@@ -106,10 +106,10 @@ class ProductController extends Controller
         ];
 
         if ($isEggs) {
-            $rules['stock_small'] = ['required', 'integer', 'min:0'];
-            $rules['stock_medium'] = ['required', 'integer', 'min:0'];
-            $rules['stock_large'] = ['required', 'integer', 'min:0'];
-            $rules['stock_jumbo'] = ['required', 'integer', 'min:0'];
+            $rules['stock_small'] = ['nullable', 'integer', 'min:0'];
+            $rules['stock_medium'] = ['nullable', 'integer', 'min:0'];
+            $rules['stock_large'] = ['nullable', 'integer', 'min:0'];
+            $rules['stock_jumbo'] = ['nullable', 'integer', 'min:0'];
             $rules['price_small'] = ['required', 'numeric', 'min:0'];
             $rules['price_medium'] = ['required', 'numeric', 'min:0'];
             $rules['price_large'] = ['required', 'numeric', 'min:0'];
@@ -128,11 +128,12 @@ class ProductController extends Controller
         }
 
         $unitType = $request->input('unit_type');
+        if ($isEggs || in_array(strtolower((string) $unitType), ['per dozen', 'dozen', 'per_tray', 'per_piece'], true)) {
+            $unitType = 'per_dozen';
+        }
         if (!$unitType) {
             if ($category === 'dressed_meat' || $category === 'dressed_chicken') {
                 $unitType = 'per_kilo';
-            } elseif ($category === 'eggs') {
-                $unitType = 'per_tray';
             } else {
                 $unitType = 'per_head';
             }
@@ -233,7 +234,7 @@ class ProductController extends Controller
         $rules = [
             'name' => ['required', 'string', 'max:255'],
             'category' => ['required', 'string', 'in:live_poultry,dressed_meat,eggs,broiler,native,dressed_chicken'],
-            'unit_type' => ['nullable', 'string', 'in:per_kilo,per_head,per_tray,per_piece'],
+            'unit_type' => ['nullable', 'string', 'in:per_kilo,per_head,per_dozen,per dozen,dozen'],
             'increment_step' => ['nullable', 'numeric', 'min:0.01', 'max:100'],
             'description' => ['nullable', 'string'],
             'image' => ['nullable', 'image', 'max:10240'],
@@ -241,10 +242,14 @@ class ProductController extends Controller
         ];
 
         if ($isEggs) {
-            $rules['stock_small'] = ['required', 'integer', 'min:0'];
-            $rules['stock_medium'] = ['required', 'integer', 'min:0'];
-            $rules['stock_large'] = ['required', 'integer', 'min:0'];
-            $rules['stock_jumbo'] = ['required', 'integer', 'min:0'];
+            $rules['stock_small'] = ['nullable', 'integer', 'min:0'];
+            $rules['stock_medium'] = ['nullable', 'integer', 'min:0'];
+            $rules['stock_large'] = ['nullable', 'integer', 'min:0'];
+            $rules['stock_jumbo'] = ['nullable', 'integer', 'min:0'];
+            $rules['add_stock_small'] = ['nullable', 'integer', 'min:0'];
+            $rules['add_stock_medium'] = ['nullable', 'integer', 'min:0'];
+            $rules['add_stock_large'] = ['nullable', 'integer', 'min:0'];
+            $rules['add_stock_jumbo'] = ['nullable', 'integer', 'min:0'];
             $rules['price_small'] = ['required', 'numeric', 'min:0'];
             $rules['price_medium'] = ['required', 'numeric', 'min:0'];
             $rules['price_large'] = ['required', 'numeric', 'min:0'];
@@ -252,6 +257,7 @@ class ProductController extends Controller
         } else {
             $rules['price'] = ['nullable', 'numeric', 'min:0'];
             $rules['stock'] = ['nullable', 'integer', 'min:0'];
+            $rules['add_stock'] = ['nullable', 'integer', 'min:0'];
             $rules['price_medium'] = ['nullable', 'numeric', 'min:0'];
             $rules['stock_medium'] = ['nullable', 'integer', 'min:0'];
         }
@@ -263,11 +269,12 @@ class ProductController extends Controller
         }
 
         $unitType = $request->input('unit_type') ?? $product->unit_type;
+        if ($isEggs || in_array(strtolower((string) $unitType), ['per dozen', 'dozen', 'per_tray', 'per_piece'], true)) {
+            $unitType = 'per_dozen';
+        }
         if (!$unitType) {
             if ($category === 'dressed_meat' || $category === 'dressed_chicken') {
                 $unitType = 'per_kilo';
-            } elseif ($category === 'eggs') {
-                $unitType = 'per_tray';
             } else {
                 $unitType = 'per_head';
             }
@@ -275,21 +282,25 @@ class ProductController extends Controller
         $incrementStep = $request->input('increment_step') ?? $product->increment_step ?? ($unitType === 'per_kilo' ? 0.50 : 1.00);
 
         if ($isEggs) {
-            $totalStock = (int)$request->input('stock_small') +
-                          (int)$request->input('stock_medium') +
-                          (int)$request->input('stock_large') +
-                          (int)$request->input('stock_jumbo');
+            $addSmall = max(0, (int) ($request->input('add_stock_small') ?? $request->input('stock_small') ?? 0));
+            $addMedium = max(0, (int) ($request->input('add_stock_medium') ?? $request->input('stock_medium') ?? 0));
+            $addLarge = max(0, (int) ($request->input('add_stock_large') ?? $request->input('stock_large') ?? 0));
+            $addJumbo = max(0, (int) ($request->input('add_stock_jumbo') ?? $request->input('stock_jumbo') ?? 0));
+
+            $stockSmall = (int) $product->stock_small + $addSmall;
+            $stockMedium = (int) $product->stock_medium + $addMedium;
+            $stockLarge = (int) $product->stock_large + $addLarge;
+            $stockJumbo = (int) $product->stock_jumbo + $addJumbo;
+            $totalStock = $stockSmall + $stockMedium + $stockLarge + $stockJumbo;
+
             $priceSmall = $request->input('price_small');
             $priceMedium = $request->input('price_medium');
             $priceLarge = $request->input('price_large');
             $priceJumbo = $request->input('price_jumbo');
-            $stockSmall = (int)$request->input('stock_small');
-            $stockMedium = (int)$request->input('stock_medium');
-            $stockLarge = (int)$request->input('stock_large');
-            $stockJumbo = (int)$request->input('stock_jumbo');
         } else {
             $singlePrice = $request->input('price') ?? $request->input('price_medium') ?? $request->input('price_small') ?? $product->price_medium;
-            $singleStock = (int)($request->input('stock') ?? $request->input('stock_medium') ?? $product->stock);
+            $addAmount = max(0, (int) ($request->input('add_stock') ?? $request->input('stock') ?? $request->input('stock_medium') ?? 0));
+            $singleStock = (int) $product->stock + $addAmount;
             $totalStock = $singleStock;
             $priceSmall = $singlePrice;
             $priceMedium = $singlePrice;

@@ -14,13 +14,12 @@ const CATEGORIES = [
 const UNIT_OPTIONS: { value: UnitType; label: string }[] = [
   { value: 'per_kilo', label: 'Per Kilo (kg)' },
   { value: 'per_head', label: 'Per Head' },
-  { value: 'per_tray', label: 'Per Tray' },
-  { value: 'per_piece', label: 'Per Piece' },
+  { value: 'per_dozen', label: 'Per Dozen' },
 ];
 
 const getDefaultUnitForCategory = (cat: string): UnitType => {
   if (cat === 'dressed_meat' || cat === 'dressed_chicken') return 'per_kilo';
-  if (cat === 'eggs') return 'per_tray';
+  if (cat === 'eggs') return 'per_dozen';
   return 'per_head';
 };
 
@@ -30,10 +29,8 @@ const getPriceLabel = (unit: UnitType) => {
       return 'Price per kg (₱)';
     case 'per_head':
       return 'Price per head (₱)';
-    case 'per_tray':
-      return 'Price per tray (₱)';
-    case 'per_piece':
-      return 'Price per pc (₱)';
+    case 'per_dozen':
+      return 'Price per dozen (₱)';
     default:
       return 'Price (₱)';
   }
@@ -65,6 +62,14 @@ const CreateProduct: React.FC = () => {
     stock_jumbo: '',
   });
 
+  const [currentStock, setCurrentStock] = useState({
+    single: 0,
+    small: 0,
+    medium: 0,
+    large: 0,
+    jumbo: 0,
+  });
+
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -82,10 +87,22 @@ const CreateProduct: React.FC = () => {
           const product = products.find((p: any) => p.id === Number(id));
           if (product) {
             const cat = product.category || 'dressed_meat';
-            const unit = (product.unit_type as UnitType) || getDefaultUnitForCategory(cat);
+            const rawUnit = (product.unit_type as string) || getDefaultUnitForCategory(cat);
+            const unit: UnitType =
+              cat === 'eggs' || rawUnit === 'per_tray' || rawUnit === 'per_piece'
+                ? 'per_dozen'
+                : (rawUnit as UnitType);
             const isEggs = cat === 'eggs';
             const fallbackPrice = String(product.price_medium ?? product.price_small ?? '');
-            const fallbackStock = String(product.stock ?? product.stock_medium ?? 0);
+            const existingSingleStock = Number(product.stock ?? product.stock_medium ?? 0);
+
+            setCurrentStock({
+              single: existingSingleStock,
+              small: Number(product.stock_small ?? 0),
+              medium: Number(product.stock_medium ?? (isEggs ? 0 : existingSingleStock)),
+              large: Number(product.stock_large ?? 0),
+              jumbo: Number(product.stock_jumbo ?? 0),
+            });
 
             setForm({
               name: product.name || '',
@@ -95,15 +112,15 @@ const CreateProduct: React.FC = () => {
               increment_step: String(product.increment_step ?? (unit === 'per_kilo' ? '0.50' : '1.00')),
               farm_origin: product.farm_origin || '',
               single_price: fallbackPrice,
-              single_stock: fallbackStock,
+              single_stock: '0',
               price_small: String(product.price_small ?? (isEggs ? '' : fallbackPrice)),
               price_medium: String(product.price_medium ?? (isEggs ? '' : fallbackPrice)),
               price_large: String(product.price_large ?? (isEggs ? '' : fallbackPrice)),
               price_jumbo: String(product.price_jumbo ?? (isEggs ? '' : fallbackPrice)),
-              stock_small: String(product.stock_small ?? 0),
-              stock_medium: String(product.stock_medium ?? (isEggs ? 0 : fallbackStock)),
-              stock_large: String(product.stock_large ?? 0),
-              stock_jumbo: String(product.stock_jumbo ?? 0),
+              stock_small: '0',
+              stock_medium: '0',
+              stock_large: '0',
+              stock_jumbo: '0',
             });
             if (product.image) {
               setImagePreview(resolveProductImage(product.image, product.category));
@@ -163,17 +180,19 @@ const CreateProduct: React.FC = () => {
         form.price_medium === '' ||
         form.price_large === '' ||
         form.price_jumbo === '' ||
-        form.stock_small === '' ||
-        form.stock_medium === '' ||
-        form.stock_large === '' ||
-        form.stock_jumbo === ''
+        (!isEdit && (
+          form.stock_small === '' ||
+          form.stock_medium === '' ||
+          form.stock_large === '' ||
+          form.stock_jumbo === ''
+        ))
       ) {
         setError('Please fill out all size prices and stock counts for eggs.');
         toast.error('Please fill out all size prices and stock counts.');
         return;
       }
     } else {
-      if (form.single_price === '' || form.single_stock === '') {
+      if (form.single_price === '' || (!isEdit && form.single_stock === '')) {
         setError('Please enter the price and available stock.');
         toast.error('Please enter the price and available stock.');
         return;
@@ -196,13 +215,17 @@ const CreateProduct: React.FC = () => {
         formData.append('price_large', form.price_large);
         formData.append('price_jumbo', form.price_jumbo);
 
-        formData.append('stock_small', form.stock_small);
-        formData.append('stock_medium', form.stock_medium);
-        formData.append('stock_large', form.stock_large);
-        formData.append('stock_jumbo', form.stock_jumbo);
+        const smallQty = String(Math.max(0, Math.floor(Number(form.stock_small) || 0)));
+        const mediumQty = String(Math.max(0, Math.floor(Number(form.stock_medium) || 0)));
+        const largeQty = String(Math.max(0, Math.floor(Number(form.stock_large) || 0)));
+        const jumboQty = String(Math.max(0, Math.floor(Number(form.stock_jumbo) || 0)));
+
+        formData.append('stock_small', smallQty);
+        formData.append('stock_medium', mediumQty);
+        formData.append('stock_large', largeQty);
+        formData.append('stock_jumbo', jumboQty);
       } else {
         formData.append('price', form.single_price);
-        formData.append('stock', form.single_stock);
 
         // Populate size attributes for full database and customer display compatibility
         formData.append('price_small', form.single_price);
@@ -210,10 +233,17 @@ const CreateProduct: React.FC = () => {
         formData.append('price_large', form.single_price);
         formData.append('price_jumbo', form.single_price);
 
-        formData.append('stock_small', '0');
-        formData.append('stock_medium', form.single_stock);
-        formData.append('stock_large', '0');
-        formData.append('stock_jumbo', '0');
+        const singleQty = String(Math.max(0, Math.floor(Number(form.single_stock) || 0)));
+        if (isEdit) {
+          formData.append('add_stock', singleQty);
+          formData.append('stock', singleQty);
+        } else {
+          formData.append('stock', singleQty);
+          formData.append('stock_small', '0');
+          formData.append('stock_medium', singleQty);
+          formData.append('stock_large', '0');
+          formData.append('stock_jumbo', '0');
+        }
       }
 
       if (imageFile) {
@@ -331,7 +361,10 @@ const CreateProduct: React.FC = () => {
               }}
               className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 font-medium text-slate-800"
             >
-              {UNIT_OPTIONS.map((u) => (
+              {(form.category === 'eggs'
+                ? UNIT_OPTIONS.filter((u) => u.value === 'per_dozen')
+                : UNIT_OPTIONS
+              ).map((u) => (
                 <option key={u.value} value={u.value}>
                   {u.label}
                 </option>
@@ -360,7 +393,7 @@ const CreateProduct: React.FC = () => {
                   Pricing and Inventory by Size <span className="text-red-500">*</span>
                 </label>
                 <span className="text-xs font-semibold text-brand bg-brand/10 px-2.5 py-0.5 rounded-full">
-                  {UNIT_LABELS[form.unit_type] || 'Per Tray'}
+                  {UNIT_LABELS[form.unit_type] || 'Per Dozen'}
                 </span>
               </div>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -388,7 +421,14 @@ const CreateProduct: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <span className="mb-1 block text-[11px] font-semibold text-slate-500">Stock (trays)</span>
+                      {isEdit && (
+                        <p className="mb-1 text-[11px] font-semibold text-emerald-700">
+                          Current Available Stock: {(currentStock as any)[size] ?? 0}
+                        </p>
+                      )}
+                      <span className="mb-1 block text-[11px] font-semibold text-slate-500">
+                        {isEdit ? 'Add Stock Quantity' : 'Stock (dozens)'}
+                      </span>
                       <input
                         type="number"
                         min="0"
@@ -396,8 +436,16 @@ const CreateProduct: React.FC = () => {
                         onChange={(e) => handleChange(`stock_${size}`, e.target.value)}
                         placeholder="0"
                         className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand"
-                        required
+                        required={!isEdit}
                       />
+                      {isEdit && (
+                        <p className="mt-1 text-[11px] font-semibold text-slate-600">
+                          New Total:{' '}
+                          <span className="text-brand font-bold">
+                            {((currentStock as any)[size] ?? 0) + Math.max(0, Number((form as any)[`stock_${size}`]) || 0)}
+                          </span>
+                        </p>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -428,9 +476,17 @@ const CreateProduct: React.FC = () => {
               </div>
 
               <div>
-                <label className="mb-2 block text-sm font-semibold text-slate-700">
-                  Available Stock <span className="text-red-500">*</span>
-                </label>
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <label className="block text-sm font-semibold text-slate-700">
+                    {isEdit ? 'Add Stock Quantity' : 'Available Stock'}{' '}
+                    {!isEdit && <span className="text-red-500">*</span>}
+                  </label>
+                  {isEdit && (
+                    <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
+                      Current Available Stock: {currentStock.single}
+                    </span>
+                  )}
+                </div>
                 <div className="relative">
                   <input
                     type="number"
@@ -440,15 +496,33 @@ const CreateProduct: React.FC = () => {
                     onChange={(e) => handleChange('single_stock', e.target.value)}
                     placeholder="0"
                     className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 font-semibold text-slate-900"
-                    required
+                    required={!isEdit}
                   />
                   <span className="absolute right-4 top-3.5 text-xs font-bold uppercase text-slate-400">
-                    {form.unit_type === 'per_kilo' ? 'kg / items' : form.unit_type === 'per_head' ? 'heads' : 'units'}
+                    {form.unit_type === 'per_kilo'
+                      ? 'kg / items'
+                      : form.unit_type === 'per_head'
+                      ? 'heads'
+                      : form.unit_type === 'per_dozen'
+                      ? 'dozens'
+                      : 'units'}
                   </span>
                 </div>
-                <p className="mt-1 text-xs text-slate-400">
-                  Total inventory available for sale
-                </p>
+                {isEdit ? (
+                  <p className="mt-1.5 text-xs font-semibold text-slate-600">
+                    New Total Stock:{' '}
+                    <span className="text-brand font-bold">
+                      {currentStock.single + Math.max(0, Number(form.single_stock) || 0)}
+                    </span>{' '}
+                    <span className="text-slate-400 font-normal">
+                      ({currentStock.single} + {Math.max(0, Number(form.single_stock) || 0)})
+                    </span>
+                  </p>
+                ) : (
+                  <p className="mt-1 text-xs text-slate-400">
+                    Total inventory available for sale
+                  </p>
+                )}
               </div>
             </div>
           )}

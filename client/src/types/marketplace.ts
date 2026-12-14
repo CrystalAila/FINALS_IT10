@@ -1,11 +1,12 @@
 export type ProductSize = 'small' | 'medium' | 'large' | 'jumbo';
-export type UnitType = 'per_kilo' | 'per_head' | 'per_tray' | 'per_piece';
+export type UnitType = 'per_kilo' | 'per_head' | 'per_tray' | 'per_piece' | 'per_dozen';
 
 export const UNIT_LABELS: Record<UnitType, string> = {
   per_kilo: 'Per Kilo (kg)',
   per_head: 'Per Head',
   per_tray: 'Per Tray',
   per_piece: 'Per Piece',
+  per_dozen: 'Per Dozen',
 };
 
 export const UNIT_SUFFIXES: Record<UnitType, string> = {
@@ -13,6 +14,7 @@ export const UNIT_SUFFIXES: Record<UnitType, string> = {
   per_head: '/ head',
   per_tray: '/ tray',
   per_piece: '/ pc',
+  per_dozen: '/ dozen',
 };
 
 export function formatUnitSuffix(unitType?: string | null): string {
@@ -32,6 +34,8 @@ export function formatQuantityWithUnit(qty: number | string, unitType?: string |
       return `${formattedNum} ${num === 1 ? 'tray' : 'trays'}`;
     case 'per_piece':
       return `${formattedNum} ${num === 1 ? 'pc' : 'pcs'}`;
+    case 'per_dozen':
+      return `${formattedNum} ${num === 1 ? 'dozen' : 'dozens'}`;
     default:
       return `${formattedNum}`;
   }
