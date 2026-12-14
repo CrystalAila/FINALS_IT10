@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { MapPin } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import Logo from './Logo';
@@ -20,6 +20,10 @@ export default function CustomerNavbar() {
     await logout();
     navigate('/login');
   };
+
+  useEffect(() => {
+    setIsMenuOpen(false);
+  }, [location.pathname]);
 
   // Clear cart notification when viewing cart page
   useEffect(() => {
@@ -43,8 +47,7 @@ export default function CustomerNavbar() {
       try {
         const res = await api.get('/orders');
         const orders = res.data.orders ?? [];
-        
-        // Load the stored order status map: orderId -> status
+
         const storedMapStr = localStorage.getItem('customer_order_status_map');
         const storedMap: Record<number, string> = storedMapStr ? JSON.parse(storedMapStr) : {};
 
@@ -53,8 +56,6 @@ export default function CustomerNavbar() {
 
         orders.forEach((order: any) => {
           currentMap[order.id] = order.status;
-          
-          // If the order existed and its status changed, trigger notification
           if (storedMap[order.id] && storedMap[order.id] !== order.status) {
             hasChange = true;
           }
@@ -72,7 +73,6 @@ export default function CustomerNavbar() {
           setHasStatusNotification(true);
           localStorage.setItem('customer_orders_has_unread', 'true');
         } else {
-          // Keep stored map up-to-date with any newly created orders
           const newMap = { ...storedMap, ...currentMap };
           localStorage.setItem('customer_order_status_map', JSON.stringify(newMap));
         }
@@ -88,30 +88,17 @@ export default function CustomerNavbar() {
   }, [location.pathname, user]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-green-100 bg-white/90 shadow-nav backdrop-blur-md">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
-        <Logo />
+    <header className="sticky top-0 z-40 w-full max-w-full border-b border-green-100 bg-white/95 shadow-nav backdrop-blur-md">
+      <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:px-6 sm:py-3 lg:px-8">
+        <div className="shrink-0">
+          <Logo />
+        </div>
 
-        <div className="flex items-center gap-1 sm:gap-2">
-          {/* Stores Near Me */}
-          <Link
-            to="/customer/stores-near-me"
-            className={`relative inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium transition ${
-              location.pathname === '/customer/stores-near-me' || location.pathname === '/customer/stores'
-                ? 'bg-green-50 text-[#D96B27] font-semibold'
-                : 'text-gray-600 hover:bg-green-50 hover:text-[#D96B27]'
-            }`}
-            title="Stores Near Me"
-          >
-            <MapPin className="h-4 w-4 text-[#D96B27]" />
-            <span className="hidden sm:inline">Stores Near Me</span>
-            <span className="sm:hidden">Stores</span>
-          </Link>
-
+        <div className="flex items-center gap-1 sm:gap-2 min-w-0">
           {/* My Orders */}
           <Link
             to="/customer/orders"
-            className={`relative inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium transition ${
+            className={`relative inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs sm:px-3.5 sm:py-2 sm:text-sm font-medium transition ${
               location.pathname === '/customer/orders' || location.pathname.startsWith('/customer/orders/')
                 ? 'bg-green-50 text-[#D96B27] font-semibold'
                 : 'text-gray-600 hover:bg-green-50 hover:text-[#D96B27]'
@@ -127,7 +114,7 @@ export default function CustomerNavbar() {
           {/* Cart */}
           <Link
             to="/customer/cart"
-            className={`relative inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium transition ${
+            className={`relative inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs sm:px-3.5 sm:py-2 sm:text-sm font-medium transition ${
               location.pathname === '/customer/cart'
                 ? 'bg-green-50 text-[#D96B27] font-semibold'
                 : 'text-gray-600 hover:bg-green-50 hover:text-[#D96B27]'
@@ -135,6 +122,11 @@ export default function CustomerNavbar() {
             title="Cart"
           >
             <span>Cart</span>
+            {itemCount > 0 && (
+              <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#D96B27] px-1 text-[10px] font-bold text-white">
+                {itemCount}
+              </span>
+            )}
             {hasUnreadCart && itemCount > 0 && (
               <span className="h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white"></span>
             )}
@@ -150,14 +142,14 @@ export default function CustomerNavbar() {
             }`}
             title="Profile"
           >
-            <span>{user?.fullname?.split(' ')[0]}</span>
+            <span className="truncate max-w-[110px]">{user?.fullname?.split(' ')[0]}</span>
           </Link>
 
           {/* Logout */}
           <button
             type="button"
             onClick={handleLogout}
-            className="hidden sm:inline-flex items-center rounded-full px-3.5 py-2 text-sm font-medium text-gray-500 transition hover:bg-gray-100 hover:text-red-600"
+            className="hidden sm:inline-flex items-center rounded-full px-3.5 py-2 text-sm font-medium text-gray-500 transition hover:bg-gray-100 hover:text-red-600 cursor-pointer"
             title="Logout"
           >
             Logout
@@ -167,10 +159,10 @@ export default function CustomerNavbar() {
           <button
             type="button"
             onClick={() => setIsMenuOpen(!isMenuOpen)}
-            className="flex sm:hidden rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-100"
+            className="inline-flex sm:hidden h-8 w-8 items-center justify-center rounded-xl border border-slate-200 text-gray-700 transition hover:bg-gray-100 shrink-0 cursor-pointer"
             aria-label="Toggle navigation menu"
           >
-            {isMenuOpen ? 'Close' : 'Menu'}
+            {isMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
         </div>
       </div>
@@ -178,13 +170,20 @@ export default function CustomerNavbar() {
       {/* Mobile Menu Dropdown */}
       {isMenuOpen && (
         <div className="border-t border-green-50 bg-white px-4 py-2 shadow-lg sm:hidden">
-          <div className="flex flex-col space-y-2 py-2">
+          <div className="flex flex-col space-y-1 py-2">
             <Link
               to="/customer/profile"
               onClick={() => setIsMenuOpen(false)}
-              className="flex items-center rounded-xl px-4 py-3 text-sm font-medium text-gray-600 transition hover:bg-green-50 hover:text-brand"
+              className="flex items-center rounded-xl px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-green-50 hover:text-brand"
             >
               <span>Profile ({user?.fullname})</span>
+            </Link>
+            <Link
+              to="/customer/addresses"
+              onClick={() => setIsMenuOpen(false)}
+              className="flex items-center rounded-xl px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-green-50 hover:text-brand"
+            >
+              <span>Saved Addresses</span>
             </Link>
             <button
               type="button"
@@ -192,7 +191,7 @@ export default function CustomerNavbar() {
                 setIsMenuOpen(false);
                 handleLogout();
               }}
-              className="flex w-full items-center rounded-xl px-4 py-3 text-left text-sm font-medium text-red-600 transition hover:bg-red-50"
+              className="flex w-full items-center rounded-xl px-4 py-2.5 text-left text-sm font-medium text-red-600 transition hover:bg-red-50 cursor-pointer"
             >
               <span>Logout</span>
             </button>
@@ -202,4 +201,3 @@ export default function CustomerNavbar() {
     </header>
   );
 }
-

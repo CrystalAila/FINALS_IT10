@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import AdminLayout from '../layouts/AdminLayout';
 import api from '../lib/axios';
 import PrintIcon from '../components/common/PrintIcon';
+import { exportToPdf } from '../utils/exportPdf';
 
 const AdminReports: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'verification' | 'sales' | 'orders'>('sales');
@@ -62,6 +63,74 @@ const AdminReports: React.FC = () => {
   // Calculate max revenue for chart rendering
   const maxRevenue = Math.max(...(data.chart_data?.map((d: any) => Number(d.revenue) || 0) || [0]), 1);
 
+  const handleExportPdf = () => {
+    const total = data.total_orders || 1;
+    const statusItems = [
+      { label: 'Completed Orders', count: data.order_stats?.completed || 0 },
+      { label: 'Pending Approvals', count: data.order_stats?.pending || 0 },
+      {
+        label: 'Confirmed & In Processing',
+        count: (data.order_stats?.confirmed || 0) + (data.order_stats?.processing || 0),
+      },
+      { label: 'Ready for Delivery', count: data.order_stats?.ready || 0 },
+      { label: 'Cancelled / Rejected Orders', count: data.order_stats?.cancelled || 0 },
+    ];
+
+    exportToPdf({
+      filename: 'poultrylink-admin-analytics-report.pdf',
+      title: 'Marketplace Operations & Analytics Report',
+      subtitle: 'System Administration & Compliance Division - PoultryLink Platform',
+      badgeText: 'Official Admin Report',
+      summaryItems: [
+        { label: 'Total Orders Processed', value: String(data.total_orders || 0) },
+        { label: 'Registered Sellers', value: String(data.total_sellers || 0) },
+        {
+          label: 'Verified & Compliant Sellers',
+          value: `${data.verified_sellers || 0} (${data.total_sellers > 0 ? Math.round((data.verified_sellers / data.total_sellers) * 100) : 0}%)`,
+        },
+        { label: 'Pending Business Permits', value: String(data.pending_permits || 0) },
+      ],
+      sections: [
+        {
+          title: 'I. Order Pipeline Fulfillment Breakdown',
+          columns: [
+            { header: 'Order Fulfillment Status', widthWeight: 2.5, align: 'left' },
+            { header: 'Volume Count', widthWeight: 1, align: 'right' },
+            { header: 'Percentage Share', widthWeight: 1, align: 'right' },
+          ],
+          rows: statusItems.map((item) => [
+            item.label,
+            item.count,
+            `${((item.count / total) * 100).toFixed(1)}%`,
+          ]),
+        },
+        {
+          title: 'II. Recent Marketplace Transactions',
+          columns: [
+            { header: 'Order ID', widthWeight: 0.9, align: 'left' },
+            { header: 'Customer', widthWeight: 1.6, align: 'left' },
+            { header: 'Date', widthWeight: 1.2, align: 'left' },
+            { header: 'Total Amount', widthWeight: 1.2, align: 'right' },
+            { header: 'Status', widthWeight: 1.1, align: 'center' },
+          ],
+          rows: (data.recent_transactions || []).slice(0, 25).map((tx: any) => [
+            `#ORD-${tx.id}`,
+            tx.customer_name || 'Customer',
+            tx.date || '',
+            formatPHP(tx.total),
+            String(tx.status || '').toUpperCase(),
+          ]),
+        },
+      ],
+      signatures: {
+        leftLabel: 'Prepared By:',
+        leftRole: 'System Administrator',
+        rightLabel: 'Noted By / Verified By:',
+        rightRole: 'Authorized Operations Head',
+      },
+    });
+  };
+
   return (
     <AdminLayout>
       {/* SCREEN VIEW */}
@@ -76,11 +145,11 @@ const AdminReports: React.FC = () => {
           </div>
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={handleExportPdf}
             className="print:hidden inline-flex items-center justify-center gap-2 rounded-xl bg-white/20 hover:bg-white/30 border border-white/30 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition backdrop-blur-sm cursor-pointer self-start sm:self-auto"
           >
             <PrintIcon className="h-4 w-4" />
-            <span>Print Report</span>
+            <span>Export as PDF</span>
           </button>
         </div>
 

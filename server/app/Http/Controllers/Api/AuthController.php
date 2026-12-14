@@ -53,6 +53,8 @@ class AuthController extends Controller
         ];
 
         if ($request->input('role') === 'seller') {
+            $rules['organization_name'] = ['nullable', 'string', 'max:255'];
+            $rules['shop_image'] = ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'];
             $rules['permit'] = ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:10240'];
             $rules['permit_issue_date'] = ['required', 'date'];
             $rules['permit_expiry_date'] = ['required', 'date', 'after_or_equal:permit_issue_date'];
@@ -86,6 +88,11 @@ class AuthController extends Controller
                 $permitPath = $request->file('permit')->store('permits', 'public');
             }
 
+            $shopImagePath = null;
+            if ($request->hasFile('shop_image')) {
+                $shopImagePath = $request->file('shop_image')->store('sellers', 'public');
+            }
+
             $issueDate = $request->input('permit_issue_date') ? Carbon::parse($request->input('permit_issue_date')) : null;
             $expiryDate = $request->input('permit_expiry_date') ? Carbon::parse($request->input('permit_expiry_date')) : null;
 
@@ -105,8 +112,10 @@ class AuthController extends Controller
             \App\Models\Farm::create([
                 'user_id' => $user->id,
                 'name' => $data['business_name'] ?? ($user->fullname . ' Farm'),
+                'organization_name' => $data['organization_name'] ?? null,
                 'permit_status' => $farmStatus,
                 'permit_file' => $permitPath,
+                'shop_image' => $shopImagePath,
                 'permit_issue_date' => $issueDate ? $issueDate->toDateString() : null,
                 'permit_expiry_date' => $expiryDate ? $expiryDate->toDateString() : null,
                 'location' => $location,
@@ -536,6 +545,8 @@ class AuthController extends Controller
                 'max:255',
                 \Illuminate\Validation\Rule::unique('users', 'business_name')->ignore($existingUser?->id),
             ];
+            $rules['organization_name'] = ['nullable', 'string', 'max:255'];
+            $rules['shop_image'] = ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'];
             $rules['permit'] = ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:10240'];
             $rules['permit_issue_date'] = ['required', 'date'];
             $rules['permit_expiry_date'] = ['required', 'date', 'after_or_equal:permit_issue_date'];
@@ -589,6 +600,11 @@ class AuthController extends Controller
                 $permitPath = $request->file('permit')->store('permits', 'public');
             }
 
+            $shopImagePath = null;
+            if ($request->hasFile('shop_image')) {
+                $shopImagePath = $request->file('shop_image')->store('sellers', 'public');
+            }
+
             $issueDate = Carbon::parse($data['permit_issue_date']);
             $expiryDate = Carbon::parse($data['permit_expiry_date']);
 
@@ -604,8 +620,10 @@ class AuthController extends Controller
                 ['user_id' => $user->id],
                 [
                     'name' => $data['business_name'] ?? ($user->fullname . ' Farm'),
+                    'organization_name' => $data['organization_name'] ?? null,
                     'permit_status' => $farmStatus,
                     'permit_file' => $permitPath,
+                    'shop_image' => $shopImagePath,
                     'permit_issue_date' => $issueDate->toDateString(),
                     'permit_expiry_date' => $expiryDate->toDateString(),
                     'location' => 'Roxas City, Capiz',

@@ -10,6 +10,9 @@ import { Eye, Calendar, AlertTriangle, CheckCircle, Clock } from 'lucide-react';
 const SellerRegister: React.FC = () => {
   const [fullname, setFullname] = useState('');
   const [businessName, setBusinessName] = useState('');
+  const [organizationName, setOrganizationName] = useState('');
+  const [shopImageFile, setShopImageFile] = useState<File | null>(null);
+  const [shopImagePreviewUrl, setShopImagePreviewUrl] = useState<string | null>(null);
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
@@ -37,6 +40,17 @@ const SellerRegister: React.FC = () => {
     setPermitPreviewUrl(objectUrl);
     return () => URL.revokeObjectURL(objectUrl);
   }, [permitFile]);
+
+  // Create preview URL when shop/verification image changes
+  useEffect(() => {
+    if (!shopImageFile) {
+      setShopImagePreviewUrl(null);
+      return;
+    }
+    const objectUrl = URL.createObjectURL(shopImageFile);
+    setShopImagePreviewUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [shopImageFile]);
 
   // Handle setting expiry date to 1 year from issue date
   const handleAutoSetExpiry = (issueDateStr: string) => {
@@ -89,6 +103,12 @@ const SellerRegister: React.FC = () => {
       const formData = new FormData();
       formData.append('fullname', fullname);
       formData.append('business_name', businessName);
+      if (organizationName.trim()) {
+        formData.append('organization_name', organizationName.trim());
+      }
+      if (shopImageFile) {
+        formData.append('shop_image', shopImageFile);
+      }
       formData.append('password', password);
       formData.append('email', email);
       formData.append('phone', phone);
@@ -162,6 +182,56 @@ const SellerRegister: React.FC = () => {
             className="w-full rounded-xl border border-gray-200 px-4 py-3 outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
             required
           />
+        </div>
+
+        <div>
+          <label htmlFor="organizationName" className="mb-1.5 block text-sm font-semibold text-gray-700">
+            Organization Name <span className="font-normal text-gray-400">(Optional)</span>
+          </label>
+          <input
+            id="organizationName"
+            type="text"
+            value={organizationName}
+            onChange={(e) => setOrganizationName(e.target.value)}
+            placeholder="e.g., Capiz Poultry Raisers Association (leave blank if independent)"
+            className="w-full rounded-xl border border-gray-200 px-4 py-3 outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="shopImage" className="mb-1.5 block text-sm font-semibold text-gray-700">
+            Shop / Verification Image <span className="font-normal text-gray-400">(Optional)</span>
+          </label>
+          <input
+            id="shopImage"
+            type="file"
+            accept="image/*"
+            onChange={(e) => {
+              if (e.target.files && e.target.files.length > 0) {
+                setShopImageFile(e.target.files[0]);
+              }
+            }}
+            className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20 file:mr-4 file:rounded-full file:border-0 file:bg-brand/10 file:px-4 file:py-2 file:text-xs file:font-semibold file:text-brand hover:file:bg-brand/20"
+          />
+          {shopImagePreviewUrl && (
+            <div className="mt-3 flex items-center gap-3 rounded-xl border border-gray-200 bg-slate-50 p-2.5">
+              <img
+                src={shopImagePreviewUrl}
+                alt="Shop preview"
+                className="h-16 w-16 rounded-lg object-cover border border-gray-200"
+              />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-semibold text-gray-700">{shopImageFile?.name}</p>
+                <button
+                  type="button"
+                  onClick={() => setShopImageFile(null)}
+                  className="mt-1 text-xs font-semibold text-red-600 hover:underline cursor-pointer"
+                >
+                  Remove image
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         <div>

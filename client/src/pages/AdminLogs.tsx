@@ -3,6 +3,7 @@ import AdminLayout from '../layouts/AdminLayout';
 import api from '../lib/axios';
 import SearchIcon from '../components/common/SearchIcon';
 import PrintIcon from '../components/common/PrintIcon';
+import { exportToPdf } from '../utils/exportPdf';
 
 type LogEntry = {
   id: number;
@@ -41,6 +42,44 @@ const AdminLogs: React.FC = () => {
     fetchLogs(page, search);
   }, [page, search]);
 
+  const handleExportPdf = () => {
+    exportToPdf({
+      filename: `poultrylink-audit-logs-page-${page}.pdf`,
+      title: 'System Audit Trail & Activity Logs Report',
+      subtitle: 'System Administration & Security Compliance Division',
+      badgeText: 'Official Audit Log',
+      summaryItems: [
+        { label: 'Current Page', value: `Page ${page}` },
+        { label: 'Logs Displayed', value: `${logs.length} entries` },
+        { label: 'Search Filter', value: search ? `"${search}"` : 'All Records' },
+        { label: 'Report Status', value: 'Verified Audit Trail' },
+      ],
+      sections: [
+        {
+          title: 'I. Recorded System Activity Entries',
+          columns: [
+            { header: '#', widthWeight: 0.5, align: 'center' },
+            { header: 'User Account', widthWeight: 1.5, align: 'left' },
+            { header: 'Activity Description', widthWeight: 3.2, align: 'left' },
+            { header: 'Timestamp', widthWeight: 1.8, align: 'right' },
+          ],
+          rows: logs.map((log, idx) => [
+            idx + 1,
+            log.user ? `${log.user.fullname} (@${log.user.username})` : 'System',
+            log.activity,
+            new Date(log.created_at).toLocaleString(),
+          ]),
+        },
+      ],
+      signatures: {
+        leftLabel: 'Prepared By:',
+        leftRole: 'System Administrator',
+        rightLabel: 'Verified & Audited By:',
+        rightRole: 'Security & Compliance Officer',
+      },
+    });
+  };
+
   return (
     <AdminLayout>
       {/* SCREEN VIEW */}
@@ -55,11 +94,11 @@ const AdminLogs: React.FC = () => {
           </div>
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={handleExportPdf}
             className="print:hidden inline-flex items-center justify-center gap-2 rounded-xl bg-white/20 hover:bg-white/30 border border-white/30 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition backdrop-blur-sm cursor-pointer self-start sm:self-auto"
           >
             <PrintIcon className="h-4 w-4" />
-            <span>Print Report</span>
+            <span>Export as PDF</span>
           </button>
         </div>
 

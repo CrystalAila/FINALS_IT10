@@ -43,9 +43,12 @@ class UserController extends Controller
             if ($u->farm) {
                 $farm = [
                     'name' => $u->farm->name,
+                    'organization_name' => $u->farm->organization_name,
                     'location' => $u->farm->location,
                     'description' => $u->farm->description,
                     'permit_file' => $u->farm->permit_file,
+                    'shop_image' => $u->farm->shop_image,
+                    'shop_image_url' => $u->farm->shop_image ? asset('storage/' . $u->farm->shop_image) : null,
                     'permit_status' => $u->farm->permit_status,
                     'permit_issue_date' => $u->farm->permit_issue_date,
                     'permit_expiry_date' => $u->farm->permit_expiry_date,
@@ -231,11 +234,14 @@ class UserController extends Controller
             return [
                 'id' => $seller->id,
                 'seller_name' => $seller->business_name ?? ($farm ? $farm->name : $seller->fullname),
+                'organization_name' => $farm ? $farm->organization_name : null,
                 'status' => $uiStatus,
                 'documents' => $documents,
                 'submitted_at' => $seller->created_at ? $seller->created_at->diffForHumans() : 'unknown',
                 'notes' => $farm ? $farm->description : null,
                 'permit_url' => $farm && $farm->permit_file ? asset('storage/' . $farm->permit_file) : null,
+                'shop_image' => $farm ? $farm->shop_image : null,
+                'shop_image_url' => $farm && $farm->shop_image ? asset('storage/' . $farm->shop_image) : null,
                 'permit_issue_date' => $farm ? $farm->permit_issue_date : null,
                 'permit_expiry_date' => $farm ? $farm->permit_expiry_date : null,
             ];
@@ -702,8 +708,11 @@ class UserController extends Controller
                 'farm' => $farm ? [
                     'id' => $farm->id,
                     'name' => $farm->name,
+                    'organization_name' => $farm->organization_name,
                     'location' => $farm->location,
                     'description' => $farm->description,
+                    'shop_image' => $farm->shop_image,
+                    'shop_image_url' => $farm->shop_image ? asset('storage/' . $farm->shop_image) : null,
                     'permit_status' => $farm->permit_status,
                     'permit_issue_date' => $farm->permit_issue_date ? $farm->permit_issue_date->format('Y-m-d') : null,
                     'permit_expiry_date' => $farm->permit_expiry_date ? $farm->permit_expiry_date->format('Y-m-d') : null,

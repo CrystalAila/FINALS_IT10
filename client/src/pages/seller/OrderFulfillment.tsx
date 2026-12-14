@@ -15,7 +15,7 @@ import {
   getOrderStatusLabel,
   getAvailableOrderStatuses,
 } from '../../types/marketplace';
-import type { Order, Rider } from '../../types/marketplace';
+import type { Order } from '../../types/marketplace';
 import { SearchIcon } from '../../components/common/SearchIcon';
 
 const OrderFulfillment: React.FC = () => {
@@ -23,7 +23,6 @@ const OrderFulfillment: React.FC = () => {
   const toast = useToast();
   const navigate = useNavigate();
   const [orders, setOrders] = useState<Order[]>([]);
-  const [riders, setRiders] = useState<Rider[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -34,7 +33,6 @@ const OrderFulfillment: React.FC = () => {
   // Selected Order for Details Modal
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [updatingStatus, setUpdatingStatus] = useState(false);
-  const [assigningRider, setAssigningRider] = useState(false);
 
   // Actual weights management for variable weight orders
   const [modalWeights, setModalWeights] = useState<Record<number, string>>({});
@@ -45,12 +43,8 @@ const OrderFulfillment: React.FC = () => {
   useEffect(() => {
     const loadData = async () => {
       try {
-        const [ordersRes, ridersRes] = await Promise.all([
-          api.get('/seller/orders'),
-          api.get('/seller/riders'),
-        ]);
+        const ordersRes = await api.get('/seller/orders');
         setOrders(ordersRes.data.orders);
-        setRiders(ridersRes.data.riders);
       } catch (err: any) {
         setError('Failed to load fulfillment data.');
         toast.error('Failed to load orders.');
@@ -79,44 +73,6 @@ const OrderFulfillment: React.FC = () => {
       toast.error(errMsg);
     } finally {
       setUpdatingStatus(false);
-    }
-  };
-
-  const handleAssignRider = async (orderId: number, riderId: number) => {
-    setAssigningRider(true);
-    try {
-      const res = await api.put(`/seller/orders/${orderId}/assign-rider`, { rider_id: riderId });
-      const updated = res.data.order;
-      setOrders((prev) =>
-        prev.map((order) =>
-          order.id === orderId
-            ? {
-                ...order,
-                rider_id: updated.rider_id,
-                rider_name: updated.rider_name,
-                rider: updated.rider,
-              }
-            : order
-        )
-      );
-      if (selectedOrder && selectedOrder.id === orderId) {
-        setSelectedOrder((prev) =>
-          prev
-            ? {
-                ...prev,
-                rider_id: updated.rider_id,
-                rider_name: updated.rider_name,
-                rider: updated.rider,
-              }
-            : null
-        );
-      }
-      toast.success('Rider assigned successfully.');
-    } catch (err: any) {
-      const errMsg = err?.response?.data?.message ?? 'Failed to assign rider.';
-      toast.error(errMsg);
-    } finally {
-      setAssigningRider(false);
     }
   };
 
@@ -368,65 +324,39 @@ const OrderFulfillment: React.FC = () => {
 
             {/* Modal Body - Scrollable */}
             <div className="flex-1 overflow-y-auto py-4 space-y-6 pr-1">
-              {/* Status Update & Rider Assignment Controls */}
-              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-4">
+              {/* Status Update Controls */}
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
                 <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Order Actions</p>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-slate-700">Update Status</label>
-                    <select
-                      value={selectedOrder.status}
-                      disabled={
-                        updatingStatus ||
-                        (selectedOrder.delivery_type === 'delivery' &&
-                          ['claimed', 'out_for_delivery'].includes(selectedOrder.status))
-                      }
-                      onChange={(e) => updateStatus(selectedOrder.id, e.target.value as Order['status'])}
-                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:opacity-50"
-                    >
-                      {getAvailableOrderStatuses(
-                        selectedOrder.delivery_type,
-                        selectedOrder.items?.some((i) => i.unit_type === 'per_kilo') ?? false,
-                        selectedOrder.status
-                      ).map((option) => (
-                        <option key={option.value} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
-                    {selectedOrder.delivery_type === 'delivery' ? (
-                      ['claimed', 'out_for_delivery'].includes(selectedOrder.status) ? (
-                        <p className="mt-1 text-[11px] text-slate-500">Rider claimed delivery & manages customer drop-off.</p>
-                      ) : (
-                        <p className="mt-1 text-[11px] text-slate-500">Mark 'Ready for Delivery' to send to rider claiming pool.</p>
-                      )
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">Update Status</label>
+                  <select
+                    value={selectedOrder.status}
+                    disabled={
+                      updatingStatus ||
+                      (selectedOrder.delivery_type === 'delivery' &&
+                        ['claimed', 'out_for_delivery'].includes(selectedOrder.status))
+                    }
+                    onChange={(e) => updateStatus(selectedOrder.id, e.target.value as Order['status'])}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:opacity-50"
+                  >
+                    {getAvailableOrderStatuses(
+                      selectedOrder.delivery_type,
+                      selectedOrder.items?.some((i) => i.unit_type === 'per_kilo') ?? false,
+                      selectedOrder.status
+                    ).map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                  {selectedOrder.delivery_type === 'delivery' ? (
+                    ['claimed', 'out_for_delivery'].includes(selectedOrder.status) ? (
+                      <p className="mt-1.5 text-[11px] text-slate-500">Rider claimed delivery &amp; manages customer drop-off.</p>
                     ) : (
-                      <p className="mt-1 text-[11px] text-slate-500">Customer picks up and pays cash at farm.</p>
-                    )}
-                  </div>
-
-                  {selectedOrder.delivery_type === 'delivery' && (
-                    <div>
-                      <label className="mb-1.5 block text-xs font-semibold text-slate-700">Assign Rider</label>
-                      <select
-                        value={selectedOrder.rider_id ?? ''}
-                        disabled={assigningRider}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          if (val) {
-                            handleAssignRider(selectedOrder.id, Number(val));
-                          }
-                        }}
-                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:opacity-50"
-                      >
-                        <option value="">Select rider to assign...</option>
-                        {riders.map((rider) => (
-                          <option key={rider.id} value={rider.id}>
-                            {rider.fullname} ({rider.phone})
-                          </option>
-                        ))}
-                      </select>
-                    </div>
+                      <p className="mt-1.5 text-[11px] text-slate-500">Mark 'Ready for Delivery' to send to rider claiming pool.</p>
+                    )
+                  ) : (
+                    <p className="mt-1.5 text-[11px] text-slate-500">Customer picks up and pays cash at farm.</p>
                   )}
                 </div>
               </div>

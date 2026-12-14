@@ -9,8 +9,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Farm extends Model
 {
     protected $fillable = [
-        'user_id', 'name', 'location', 'description',
-        'permit_file', 'permit_status', 'permit_issue_date', 'permit_expiry_date', 'logo', 'rating',
+        'user_id', 'name', 'organization_name', 'location', 'description',
+        'permit_file', 'shop_image', 'permit_status', 'permit_issue_date', 'permit_expiry_date', 'logo', 'rating',
         'latitude', 'longitude', 'full_address',
     ];
 
@@ -22,7 +22,12 @@ class Farm extends Model
         'permit_expiry_date' => 'date',
     ];
 
-    protected $appends = ['is_verified', 'is_permit_expired'];
+    protected $appends = ['is_verified', 'is_permit_expired', 'shop_image_url'];
+
+    public function getShopImageUrlAttribute(): ?string
+    {
+        return $this->shop_image ? asset('storage/' . $this->shop_image) : null;
+    }
 
     public function getIsVerifiedAttribute(): bool
     {

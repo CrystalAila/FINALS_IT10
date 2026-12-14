@@ -4,6 +4,7 @@ import api from '../lib/axios';
 import SearchIcon from '../components/common/SearchIcon';
 import PrintIcon from '../components/common/PrintIcon';
 import { useToast } from '../context/ToastContext';
+import { exportToPdf } from '../utils/exportPdf';
 
 interface SellerUser {
   id: number;
@@ -154,6 +155,55 @@ const AdminShares: React.FC = () => {
     return Boolean(sellerMatch || farmMatch || periodMatch);
   });
 
+  const handleExportPdf = () => {
+    exportToPdf({
+      filename: `poultrylink-admin-shares-${selectedPeriod === 'all' ? 'all-periods' : selectedPeriod}.pdf`,
+      title: 'Administrative Shares (5% Platform Fee) Statement & Report',
+      subtitle: `Financial Operations & Seller Revenue Settlements - Billing Period: ${selectedPeriod === 'all' ? 'All Recorded Periods' : formatMonth(selectedPeriod)}`,
+      badgeText: 'Official Financial Statement',
+      summaryItems: summary
+        ? [
+            { label: 'Total Collected (This Month)', value: formatPHP(summary.total_collected_month) },
+            { label: 'Total Due (This Month)', value: formatPHP(summary.total_due_month) },
+            {
+              label: 'Total Overdue Amount',
+              value: `${formatPHP(summary.total_overdue_amount)} (${summary.overdue_count} overdue)`,
+            },
+            { label: 'Unpaid Sellers Count', value: String(summary.unpaid_sellers_count) },
+          ]
+        : [],
+      sections: [
+        {
+          title: 'I. Itemized Platform Share Billing Schedule',
+          columns: [
+            { header: 'Seller & Farm Name', widthWeight: 1.8, align: 'left' },
+            { header: 'Billing Period', widthWeight: 1.1, align: 'center' },
+            { header: 'Gross Sales', widthWeight: 1.1, align: 'right' },
+            { header: '5% Share Due', widthWeight: 1.1, align: 'right' },
+            { header: 'Due Date', widthWeight: 1.0, align: 'center' },
+            { header: 'Status', widthWeight: 0.8, align: 'center' },
+            { header: 'Reference', widthWeight: 1.2, align: 'left' },
+          ],
+          rows: filteredShares.map((share) => [
+            `${share.seller?.fullname || share.seller?.username || 'Seller'}${share.farm?.name ? ` (${share.farm.name})` : ''}`,
+            formatMonth(share.billing_period),
+            formatPHP(share.total_revenue),
+            formatPHP(share.share_amount),
+            share.due_date ? new Date(share.due_date).toLocaleDateString() : 'N/A',
+            String(share.status || '').toUpperCase(),
+            share.payment_reference || share.notes || (share.status === 'paid' ? 'Settled' : 'Pending'),
+          ]),
+        },
+      ],
+      signatures: {
+        leftLabel: 'Prepared By:',
+        leftRole: 'Financial Officer / Administrator',
+        rightLabel: 'Approved / Verified By:',
+        rightRole: 'Operations & Compliance Head',
+      },
+    });
+  };
+
   return (
     <AdminLayout>
       {/* SCREEN VIEW */}
@@ -168,11 +218,11 @@ const AdminShares: React.FC = () => {
           </div>
           <div className="flex items-center gap-3">
             <button
-              onClick={() => window.print()}
+              onClick={handleExportPdf}
               className="print:hidden inline-flex items-center justify-center gap-2 rounded-xl bg-white/20 hover:bg-white/30 border border-white/30 text-white px-4 py-2.5 text-sm font-semibold shadow-sm transition backdrop-blur-sm cursor-pointer"
             >
               <PrintIcon className="h-4 w-4" />
-              <span>Print Report</span>
+              <span>Export as PDF</span>
             </button>
             <button
               onClick={handleSync}

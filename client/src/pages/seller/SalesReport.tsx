@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import api from '../../lib/axios';
 import { formatPrice, resolveProductImage } from '../../types/marketplace';
 import PrintIcon from '../../components/common/PrintIcon';
+import { exportToPdf } from '../../utils/exportPdf';
 
 type SalesSummary = {
   total_revenue: number;
@@ -123,6 +124,80 @@ export default function SalesReport() {
 
   const totalRev = Number(summary.total_revenue);
 
+  const handleExportPdf = () => {
+    exportToPdf({
+      filename: 'poultrylink-seller-sales-report.pdf',
+      title: `${user?.business_name || user?.fullname || 'Seller Store'} - Sales Report`,
+      subtitle: `Owner / Seller: ${user?.fullname || 'Seller'}${user?.phone ? ` - Phone: ${user.phone}` : ''}`,
+      badgeText: 'Daily Sales Report',
+      summaryItems: [
+        { label: 'Total Gross Revenue', value: formatPrice(totalRev) },
+        { label: 'Completed Orders', value: String(summary.orders_completed) },
+        { label: 'Total Items / Units Sold', value: String(summary.items_sold) },
+        {
+          label: 'Average Order Value',
+          value: formatPrice(summary.orders_completed > 0 ? totalRev / summary.orders_completed : 0),
+        },
+      ],
+      sections: [
+        {
+          title: 'I. Revenue Breakdown by Category',
+          columns: [
+            { header: 'Category', widthWeight: 2, align: 'left' },
+            { header: 'Share of Revenue (%)', widthWeight: 1, align: 'right' },
+            { header: 'Total Revenue', widthWeight: 1.2, align: 'right' },
+          ],
+          rows: categories.map((c) => {
+            const rev = Number(c.revenue);
+            const percentage = totalRev > 0 ? (rev / totalRev) * 100 : 0;
+            return [getCategoryLabel(c.category), `${percentage.toFixed(1)}%`, formatPrice(rev)];
+          }),
+          footerRow: ['Total', '100.0%', formatPrice(totalRev)],
+        },
+        {
+          title: 'II. Itemized Listing Sales Performance',
+          columns: [
+            { header: '#', widthWeight: 0.4, align: 'center' },
+            { header: 'Listing / Product Name', widthWeight: 2, align: 'left' },
+            { header: 'Category', widthWeight: 1.2, align: 'left' },
+            { header: 'Units Sold', widthWeight: 0.8, align: 'center' },
+            { header: 'Total Revenue', widthWeight: 1.2, align: 'right' },
+          ],
+          rows: topProducts.map((p, idx) => [
+            idx + 1,
+            p.name,
+            getCategoryLabel(p.category),
+            p.qty_sold,
+            formatPrice(Number(p.revenue)),
+          ]),
+        },
+        {
+          title: 'III. Recent Sales Transactions',
+          columns: [
+            { header: 'Order ID', widthWeight: 0.8, align: 'left' },
+            { header: 'Date', widthWeight: 1.2, align: 'left' },
+            { header: 'Customer', widthWeight: 1.8, align: 'left' },
+            { header: 'Items Qty', widthWeight: 0.8, align: 'center' },
+            { header: 'Total', widthWeight: 1.2, align: 'right' },
+          ],
+          rows: recentTransactions.map((t) => [
+            `#${t.id}`,
+            t.date,
+            t.customer_name,
+            t.items_count,
+            formatPrice(Number(t.total)),
+          ]),
+        },
+      ],
+      signatures: {
+        leftLabel: 'Prepared By:',
+        leftRole: user?.fullname || 'Authorized Seller',
+        rightLabel: 'Verified By:',
+        rightRole: 'Store Manager / Owner',
+      },
+    });
+  };
+
   return (
     <Layout>
       {/* SCREEN VIEW (HIDDEN ON PRINT) */}
@@ -133,11 +208,11 @@ export default function SalesReport() {
           </div>
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={handleExportPdf}
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-white border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 hover:text-brand hover:border-brand/40 transition cursor-pointer self-start sm:self-auto"
           >
             <PrintIcon className="h-4 w-4" />
-            <span>Print Report</span>
+            <span>Export as PDF</span>
           </button>
         </div>
 

@@ -10,7 +10,9 @@ function App() {
       <ToastProvider>
         <CartProvider>
           <CustomerLocationProvider>
-            <AppRouter />
+            <div className="min-h-screen w-full max-w-full overflow-x-hidden">
+              <AppRouter />
+            </div>
           </CustomerLocationProvider>
         </CartProvider>
       </ToastProvider>

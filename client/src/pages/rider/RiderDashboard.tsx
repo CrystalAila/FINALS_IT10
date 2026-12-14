@@ -93,12 +93,12 @@ const RiderDashboard: React.FC = () => {
         </div>
 
         {/* Quick Stats Pill */}
-        <div className="flex items-center gap-3">
-          <div className="rounded-2xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm text-center">
+        <div className="grid grid-cols-2 sm:flex items-center gap-3 w-full sm:w-auto">
+          <div className="rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 sm:px-4 shadow-sm text-center">
             <span className="block text-[11px] font-bold uppercase text-slate-400">Active Deliveries</span>
             <span className="text-lg font-bold text-slate-900">{activeDeliveriesCount}</span>
           </div>
-          <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 shadow-sm text-center">
+          <div className="rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 sm:px-4 shadow-sm text-center">
             <span className="block text-[11px] font-bold uppercase text-amber-700">Available to Claim</span>
             <span className="text-lg font-bold text-amber-900">{availableOrders.length}</span>
           </div>
@@ -190,30 +190,30 @@ const RiderDashboard: React.FC = () => {
       )}
 
       {/* Tabs */}
-      <div className="mb-6 flex items-center gap-2 border-b border-slate-200 pb-3">
+      <div className="mb-6 flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
         <button
           type="button"
           onClick={() => setActiveTab('my')}
-          className={`flex items-center gap-2 rounded-2xl px-5 py-2.5 text-xs sm:text-sm font-bold transition cursor-pointer ${
+          className={`flex items-center gap-2 rounded-2xl px-4 py-2 sm:px-5 sm:py-2.5 text-xs sm:text-sm font-bold transition cursor-pointer ${
             activeTab === 'my'
               ? 'bg-[#D96B27] text-white shadow-sm'
               : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
           }`}
         >
-          <Truck className="h-4 w-4" />
+          <Truck className="h-4 w-4 shrink-0" />
           My Deliveries ({orders.length})
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('available')}
-          className={`flex items-center gap-2 rounded-2xl px-5 py-2.5 text-xs sm:text-sm font-bold transition cursor-pointer ${
+          className={`flex items-center gap-2 rounded-2xl px-4 py-2 sm:px-5 sm:py-2.5 text-xs sm:text-sm font-bold transition cursor-pointer ${
             activeTab === 'available'
               ? 'bg-[#D96B27] text-white shadow-sm'
               : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
           }`}
         >
-          <Package className="h-4 w-4" />
+          <Package className="h-4 w-4 shrink-0" />
           Available to Claim ({availableOrders.length})
           {availableOrders.length > 0 && (
             <span className="h-2 w-2 rounded-full bg-amber-500 animate-ping" />

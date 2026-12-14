@@ -12,6 +12,8 @@ import {
   PAYMENT_LABELS,
   SIZE_LABELS,
 } from '../../types/marketplace';
+import PrintIcon from '../../components/common/PrintIcon';
+import { exportToPdf } from '../../utils/exportPdf';
 
 export default function OrderDetailPage() {
   const { id } = useParams();
@@ -34,8 +36,69 @@ export default function OrderDetailPage() {
 
   const toast = useToast();
 
-  const handlePrint = () => {
-    window.print();
+  const handleExportPdf = () => {
+    if (!order) return;
+    const itemsSubtotal =
+      order.items?.reduce((acc, it) => acc + Number(it.subtotal), 0) ??
+      Number(order.total) - Number(order.shipping_fee || 0);
+    const deliveryFee =
+      order.delivery_type === 'delivery'
+        ? order.shipping_fee !== undefined && order.shipping_fee !== null
+          ? Number(order.shipping_fee)
+          : Math.max(0, Number(order.total) - itemsSubtotal)
+        : 0;
+
+    exportToPdf({
+      filename: `poultrylink-invoice-order-${order.id}.pdf`,
+      title: `Official Order Invoice #${order.id}`,
+      subtitle: `Farm / Store: ${order.farm?.name || 'PoultryLink Partner'}${order.farm?.location ? ` - ${order.farm.location}` : ''}`,
+      badgeText: ORDER_STATUS_LABELS[order.status] || String(order.status).toUpperCase(),
+      metadataLines: [
+        `Order Date: ${new Date(order.created_at).toLocaleString()}`,
+        `Fulfillment: ${String(order.delivery_type).toUpperCase()} | Payment: ${PAYMENT_LABELS[order.payment_method] || order.payment_method}`,
+        ...(order.delivery_type === 'delivery' && order.address_line
+          ? [`Delivery Address: ${order.address_line}, ${order.city || ''} ${order.postal_code || ''} ${order.phone ? `(${order.phone})` : ''}`]
+          : []),
+        ...(order.rider ? [`Assigned Rider: ${order.rider.fullname} (${order.rider.phone})`] : []),
+      ],
+      summaryItems: [
+        { label: 'Order Reference', value: `#${order.id}` },
+        { label: 'Items Subtotal', value: formatPrice(itemsSubtotal) },
+        {
+          label: 'Delivery Fee',
+          value: order.delivery_type === 'delivery' ? formatPrice(deliveryFee) : 'Free (Store Pickup)',
+        },
+        { label: 'Grand Total', value: formatPrice(Number(order.total)) },
+      ],
+      sections: [
+        {
+          title: 'Order Items Breakdown',
+          columns: [
+            { header: 'Item', widthWeight: 2.2, align: 'left' },
+            { header: 'Size', widthWeight: 0.9, align: 'left' },
+            { header: 'Qty / Weight', widthWeight: 1.1, align: 'center' },
+            { header: 'Unit Price', widthWeight: 1.1, align: 'right' },
+            { header: 'Subtotal', widthWeight: 1.1, align: 'right' },
+          ],
+          rows: (order.items || []).map((item) => {
+            const unitType = item.unit_type || item.product?.unit_type;
+            const hasActual = item.actual_quantity !== null && item.actual_quantity !== undefined;
+            const displayQty = hasActual
+              ? Number(item.actual_quantity)
+              : Number(item.estimated_quantity || item.quantity);
+            return [
+              item.product?.name ?? `Product #${item.product_id}`,
+              SIZE_LABELS[item.size] || item.size,
+              formatQuantityWithUnit(displayQty, unitType),
+              `${formatPrice(Number(item.unit_price))}${formatUnitSuffix(unitType)}`,
+              formatPrice(Number(item.subtotal)),
+            ];
+          }),
+          footerRow: ['Total Amount Due', '', '', '', formatPrice(Number(order.total))],
+        },
+      ],
+      footerNote: 'PoultryLink - Fresh Poultry Marketplace - Official Customer Order Invoice',
+    });
   };
 
   const handleConfirmReceipt = async () => {
@@ -121,10 +184,11 @@ export default function OrderDetailPage() {
 
           <button
             type="button"
-            onClick={handlePrint}
-            className="inline-flex items-center gap-2 rounded-full bg-brand px-6 py-2.5 font-semibold text-white hover:bg-brand-dark"
+            onClick={handleExportPdf}
+            className="inline-flex items-center gap-2 rounded-full bg-brand px-6 py-2.5 font-semibold text-white hover:bg-brand-dark cursor-pointer"
           >
-            Print Invoice
+            <PrintIcon className="h-4 w-4" />
+            <span>Export as PDF</span>
           </button>
         </div>
       </div>

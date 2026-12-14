@@ -1,20 +1,46 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { MapPin } from 'lucide-react';
-import type { Product } from '../../types/marketplace';
-import { formatUnitSuffix, priceRange, resolveProductImage } from '../../types/marketplace';
+import { MapPin, Package } from 'lucide-react';
+import type { Product, ProductSize } from '../../types/marketplace';
+import { SIZE_LABELS, formatUnitSuffix, priceRange, resolveProductImage } from '../../types/marketplace';
 import { useCustomerLocation } from '../../context/CustomerLocationContext';
 import { calculateDistanceKm, formatDistance } from '../../lib/geo';
 
 type ProductCardProps = {
   product: Product;
+  selectedSize?: ProductSize | '';
 };
 
-export default function ProductCard({ product }: ProductCardProps) {
+export default function ProductCard({ product, selectedSize = '' }: ProductCardProps) {
   const navigate = useNavigate();
   const { location: customerLocation } = useCustomerLocation();
   const farmName = product.farm?.name ?? 'Local Farm';
   const isVerified = product.farm?.permit_status === 'approved';
   const imageUrl = resolveProductImage(product.image, product.category);
+
+  const availableStock = (() => {
+    switch (selectedSize) {
+      case 'small':
+        return Number(product.stock_small ?? 0);
+      case 'medium':
+        return Number(product.stock_medium ?? 0);
+      case 'large':
+        return Number(product.stock_large ?? 0);
+      case 'jumbo':
+        return Number(product.stock_jumbo ?? 0);
+      default: {
+        const sizeSum =
+          Number(product.stock_small ?? 0) +
+          Number(product.stock_medium ?? 0) +
+          Number(product.stock_large ?? 0) +
+          Number(product.stock_jumbo ?? 0);
+        return sizeSum > 0 ? sizeSum : Number(product.stock ?? 0);
+      }
+    }
+  })();
+
+  const stockLabel = selectedSize
+    ? `Available Stock (${SIZE_LABELS[selectedSize]}):`
+    : 'Available Stock:';
 
   const distance =
     customerLocation && product.farm?.latitude && product.farm?.longitude
@@ -77,6 +103,21 @@ export default function ProductCard({ product }: ProductCardProps) {
                 </span>
               )}
             </button>
+          </div>
+
+          <div
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold ${
+              availableStock <= 0
+                ? 'border-red-200 bg-red-50 text-red-700'
+                : availableStock <= 5
+                ? 'border-amber-200 bg-amber-50 text-amber-700'
+                : 'border-slate-200/80 bg-slate-50 text-slate-700'
+            }`}
+          >
+            <Package className="h-3.5 w-3.5 shrink-0 opacity-80" />
+            <span>
+              {stockLabel} <strong className="font-bold">{availableStock}</strong>
+            </span>
           </div>
         </div>
 
